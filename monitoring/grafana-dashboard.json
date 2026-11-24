@@ -1,0 +1,43 @@
+{
+  "title": "ChronosForge GPU & World-Model Inference Metrics",
+  "tags": ["chronosforge", "videonexus", "gpu", "inference"],
+  "timezone": "browser",
+  "panels": [
+    {
+      "title": "GPU Cluster Total VRAM Utilization (%)",
+      "type": "gauge",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "avg(gpu_vram_utilization_ratio) * 100", "legendFormat": "Cluster Avg" }]
+    },
+    {
+      "title": "Active Inferences / Sec (By Provider)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 10, "x": 6, "y": 0 },
+      "targets": [
+        { "expr": "rate(chronos_inference_dispatches_total[1m])", "legendFormat": "{{ provider }}" }
+      ]
+    },
+    {
+      "title": "YouTube Partner Program (YPP) Compliance Score",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
+      "targets": [{ "expr": "avg(chronos_ypp_compliance_score)", "legendFormat": "YPP Score" }]
+    },
+    {
+      "title": "HTTP Request Latency (p95)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(chronos_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95 Latency" }
+      ]
+    },
+    {
+      "title": "OpenTelemetry Trace Ingestion Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        { "expr": "sum(rate(otel_traces_received_total[1m]))", "legendFormat": "Traces/sec" }
+      ]
+    }
+  ]
+}

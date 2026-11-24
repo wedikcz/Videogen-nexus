@@ -1,0 +1,55 @@
+replicaCount:
+  backend: 3
+  frontend: 2
+
+image:
+  backend:
+    repository: videonexus/chronos-backend
+    tag: "v2.4.0"
+    pullPolicy: IfNotPresent
+  frontend:
+    repository: videonexus/frontend
+    tag: "v2.4.0"
+    pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  backendPort: 8000
+  frontendPort: 3000
+
+ingress:
+  enabled: true
+  className: "nginx"
+  hosts:
+    - host: studio.videonexus.ai
+      paths:
+        - path: /api/v1
+          pathType: Prefix
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: videonexus-tls-cert
+      hosts:
+        - studio.videonexus.ai
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 16
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  backend:
+    limits:
+      cpu: 4000m
+      memory: 8Gi
+    requests:
+      cpu: 1000m
+      memory: 2Gi
+  frontend:
+    limits:
+      cpu: 2000m
+      memory: 4Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi

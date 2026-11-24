@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Uživatelský profil s avatarem a uloženými preferencemi studia (styl, formát, jazyk, motiv).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "avatarDataUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "preferredStyle": {
+          "type": "string",
+          "enum": [
+            "automaticky",
+            "vlastni",
+            "klasicky",
+            "tabule",
+            "starodavny",
+            "vystrihovankovy",
+            "akvarel",
+            "anime",
+            "retro_tisk",
+            "kawaii"
+          ]
+        },
+        "defaultFormat": {
+          "type": "string",
+          "enum": ["kratky", "medium", "large", "vysvetleni"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["cs", "sk", "en", "de"]
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["system", "dark", "light"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "preferredStyle",
+        "defaultFormat",
+        "language",
+        "themePreference",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Izolovaná PII data uživatele (e-mail) přístupná výhradně vlastníkovi účtu.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Video projekt uložený k účtu uživatele se stabilním UUID a časovými razítky.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "format": {
+          "type": "string",
+          "enum": ["kratky", "medium", "large", "vysvetleni"]
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "templateId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "yppScore": {
+          "type": "number"
+        },
+        "tokensUsed": {
+          "type": "number"
+        },
+        "data": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "format",
+        "style",
+        "templateId",
+        "yppScore",
+        "tokensUsed",
+        "data",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Úkol dávkové fronty nebo produkčního řízení projektu se stabilním UUID.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["queued", "running", "completed", "failed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "projectId",
+        "title",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil a preference přihlášeného uživatele"
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Izolovaná PII data uživatele"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Video projekty uložené v účtu uživatele"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Úkoly produkční fronty navázané na projekty uživatele"
+    }
+  }
+}

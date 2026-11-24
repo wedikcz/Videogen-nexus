@@ -1,0 +1,9 @@
+apiVersion: v2
+name: chronosforge
+description: Helm chart for VideoNexus EDC & ChronosForge World-Model AI Video Platform
+type: application
+version: 2.4.0
+appVersion: "2.4.0"
+maintainers:
+  - name: VideoNexus Autonomous Architect
+    email: architect@videonexus.ai

@@ -1,0 +1,6 @@
+{
+  "name": "EDC-VideoNexus",
+  "description": "Každodenní osobní AI video a image studio s rozhraním inspirovaným NotebookLM, šesti monetizovatelnými šablonami, režií MadLipz CZ a auditem pravidel YPP 2025–2027.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

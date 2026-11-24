@@ -1,0 +1,211 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chronosforge
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: chronosforge-config
+  namespace: chronosforge
+data:
+  ENVIRONMENT: "production"
+  POSTGRES_SERVER: "postgres.chronosforge.svc.cluster.local"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "chronosforge_db"
+  REDIS_HOST: "redis.chronosforge.svc.cluster.local"
+  REDIS_PORT: "6379"
+  MINIO_ENDPOINT: "minio.chronosforge.svc.cluster.local:9000"
+  DEFAULT_VIDEO_PROVIDER: "wan2.2"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: chronosforge-secrets
+  namespace: chronosforge
+type: Opaque
+stringData:
+  POSTGRES_USER: "chronos_user"
+  POSTGRES_PASSWORD: "chronos_super_secret_k8s_password_2026"
+  SECRET_KEY: "chronos_production_jwt_signing_key_secret_2026"
+  MINIO_ACCESS_KEY: "minioadmin"
+  MINIO_SECRET_KEY: "minioadmin_secret"
+---
+# ==========================================
+# BACKEND DEPLOYMENT & SERVICE
+# ==========================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chronos-backend
+  namespace: chronosforge
+  labels:
+    app: chronos-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: chronos-backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: chronos-backend
+    spec:
+      containers:
+        - name: backend
+          image: videonexus/chronos-backend:v2.4.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: chronosforge-config
+            - secretRef:
+                name: chronosforge-secrets
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "2Gi"
+            limits:
+              cpu: "4000m"
+              memory: "8Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chronos-backend
+  namespace: chronosforge
+spec:
+  selector:
+    app: chronos-backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+# ==========================================
+# FRONTEND DEPLOYMENT & SERVICE
+# ==========================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: videonexus-frontend
+  namespace: chronosforge
+  labels:
+    app: videonexus-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: videonexus-frontend
+  template:
+    metadata:
+      labels:
+        app: videonexus-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: videonexus/frontend:v2.4.0
+          ports:
+            - containerPort: 3000
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: videonexus-frontend
+  namespace: chronosforge
+spec:
+  selector:
+    app: videonexus-frontend
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+# ==========================================
+# INGRESS (TLS & PATH ROUTING)
+# ==========================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: chronosforge-ingress
+  namespace: chronosforge
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    nginx.ingress.kubernetes.io/websocket-services: "videonexus-frontend"
+spec:
+  tls:
+    - hosts:
+        - studio.videonexus.ai
+      secretName: videonexus-tls-cert
+  rules:
+    - host: studio.videonexus.ai
+      http:
+        paths:
+          - path: /api/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: chronos-backend
+                port:
+                  number: 8000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: videonexus-frontend
+                port:
+                  number: 3000
+---
+# ==========================================
+# HORIZONTAL POD AUTOSCALER (HPA)
+# ==========================================
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: chronos-backend-hpa
+  namespace: chronosforge
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: chronos-backend
+  minReplicas: 2
+  maxReplicas: 16
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

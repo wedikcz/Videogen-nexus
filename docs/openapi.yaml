@@ -1,0 +1,112 @@
+openapi: 3.1.0
+info:
+  title: ChronosForge World-Model Video Generation API
+  version: 2.4.0
+  description: Native VideoNexus EDC Engine for World Models, Character Consistency, Multi-Agent Orchestration, and GPU Inference.
+servers:
+  - url: http://localhost:3000/api/chronos
+    description: VideoNexus Integrated Gateway
+  - url: http://localhost:8000/api/v1
+    description: Python FastAPI High-Throughput Worker Backend
+
+paths:
+  /overview:
+    get:
+      summary: Get cluster & world model high-level overview
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activeProjectsCount: { type: integer }
+                  worldsCount: { type: integer }
+                  charactersCount: { type: integer }
+                  gpuNodesOnline: { type: integer }
+                  totalVramAvailableGb: { type: number }
+
+  /worlds:
+    get:
+      summary: List all persistent world models
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Create or update world model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, genre, description]
+      responses:
+        '200':
+          description: Created
+
+  /characters:
+    get:
+      summary: List character bibles with locked visual traits
+      responses:
+        '200':
+          description: OK
+
+  /prompts/optimize:
+    post:
+      summary: Enhance prompt with optical physics and YPP safety
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt: { type: string }
+                engine: { type: string }
+      responses:
+        '200':
+          description: Optimized prompt and scoring radar
+
+  /generate:
+    post:
+      summary: Dispatch video generation task to GPU cluster
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, prompt, provider]
+              properties:
+                projectId: { type: string }
+                prompt: { type: string }
+                provider: { type: string, enum: [wan2.2, hunyuan, cogvideox, comfyui, flux, chronos_model] }
+      responses:
+        '202':
+          description: Queued in Redis Streams
+
+  /memory/search:
+    post:
+      summary: Semantic vector search in pgvector (1536 dim)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                limit: { type: integer, default: 5 }
+      responses:
+        '200':
+          description: Cosine similarity search results
+
+  /gpu/cluster:
+    get:
+      summary: Live telemetry of NVIDIA H100 and RTX 4090 worker nodes
+      responses:
+        '200':
+          description: OK
