@@ -6,3 +6,13 @@ coverage/
 *.log
 .env*
 !.env.example
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.mp4
+*.png
+.cache/
+.cache-*/
+outputs/
